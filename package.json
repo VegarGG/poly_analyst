@@ -1,0 +1,30 @@
+{
+  "name": "poly-analyst",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "check": "tsc --noEmit",
+    "test": "node --experimental-strip-types --test tests/*.test.mjs",
+    "study": "node --experimental-strip-types tools/study.mjs",
+    "build": "npm run check && vite build && node tools/notices.mjs",
+    "test:browser": "npm run build && node --experimental-strip-types tests/browser.mjs"
+  },
+  "dependencies": {
+    "lucide-react": "0.575.0",
+    "react": "19.2.4",
+    "react-dom": "19.2.4"
+  },
+  "devDependencies": {
+    "@types/chrome": "0.3.10",
+    "@types/react": "19.2.14",
+    "@types/react-dom": "19.2.3",
+    "playwright": "1.62.1",
+    "typescript": "5.9.3",
+    "vite": "7.3.8"
+  }
+}

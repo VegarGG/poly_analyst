@@ -1,0 +1,12 @@
+node_modules/
+dist/
+*.zip
+*.local
+*.log
+.env*
+.DS_Store
+data/
+snapshots/
+poly-snapshot-*.json
+*.sqlite*
+test-results/
