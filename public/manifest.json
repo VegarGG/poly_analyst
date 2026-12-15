@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Poly Analyst",
-  "version": "0.2.0",
-  "description": "在侧栏本地复算天机阁 tokens 盘口、比较对冲方案和复盘成交。可手动或每约十分钟只读一次当前页。",
+  "version": "0.3.0",
+  "description": "在侧栏本地复算天机阁 tokens 盘口、比较对冲方案、推演排名结算和复盘成交。可手动或每约十分钟只读一次当前页。",
   "minimum_chrome_version": "116",
   "permissions": ["activeTab", "scripting", "sidePanel", "storage"],
   "icons": { "16": "icons/16.png", "32": "icons/32.png", "48": "icons/48.png", "128": "icons/128.png" },

@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { Database, ScanLine, ShieldCheck } from 'lucide-react'
 import { autoEnabled, capture, grantHint, history, installed, key, persist, readDelay, rememberAuto, watch } from './bridge.ts'
 import type { PageRef } from './bridge.ts'
-import { makeDemo } from './demo.ts'
+import { makeDemo, makeRankingDemo } from './demo.ts'
 import { estimate } from './fit.ts'
 import type { Market } from './market.ts'
 import { requireValue } from './market.ts'
@@ -11,13 +11,16 @@ import { Calculator } from './Calculator.tsx'
 import { Hedge } from './Hedge.tsx'
 import { Overview } from './Overview.tsx'
 import { Records } from './Records.tsx'
+import { Ranking } from './Ranking.tsx'
 import { errorText, fmt, stamp } from './ui.tsx'
 import { fresh, updateQuote } from './session.ts'
 import type { Session } from './session.ts'
 import './style.css'
 
-const tabs = ['概览', '试算', '对冲', '记录']
+const tabs = ['概览', '试算', '对冲', '排名', '记录']
 const demo = makeDemo()
+const example = makeRankingDemo()
+const exampleModel = estimate(example)
 const warnings = {
   changed: '页面行情有变化，仍按上次快照试算。可手动读取最新数据。',
   old: '快照已超过 11 分钟，仍可继续试算。请核对最新盘口。',
@@ -32,6 +35,9 @@ function App() {
   const [archive, setArchive] = useState<Market[]>([])
   const [imported, setImported] = useState<Market[]>([])
   const [page, setPage] = useState(0)
+  const [sampleRevision, setSampleRevision] = useState<number | null>(null)
+  const sample = page === 3 && (m === demo || sampleRevision === view.revision)
+  const heading = sample ? example : m
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [auto, setAuto] = useState<boolean | null>(null)
@@ -61,7 +67,7 @@ function App() {
     })
   }, [ref, paused])
   useEffect(() => {
-    if (!auto || !ref || paused) { setNext(null); return }
+    if (!auto || !ref || paused || sample) { setNext(null); return }
     const scheduledFor = request.current
     const due = Date.now() + readDelay()
     setNext(due)
@@ -79,7 +85,7 @@ function App() {
       clearTimeout(timer)
       document.removeEventListener('visibilitychange', tick)
     }
-  }, [auto, ref, paused])
+  }, [auto, ref, paused, sample])
 
   function toggleAuto() {
     const enabled = !auto
@@ -110,6 +116,7 @@ function App() {
       const result = await capture(expected)
       if (id !== request.current) return
       const next = estimate(result.market)
+      if (mode === 'manual') setSampleRevision(null)
       setView(prev => updateQuote(prev, result.market, next, result.ref, reset))
       if (m.id !== result.market.id) go(0)
     } catch (e) {
@@ -142,7 +149,7 @@ function App() {
         <div className="underline" style={{ transform: 'translateX(' + page * 100 + '%)' }} />
       </nav>
       {error && <div className="notice" role="alert">{error}</div>}
-      {stale && <div className="notice" role="status">{warnings[stale]}
+      {stale && !sample && <div className="notice" role="status">{warnings[stale]}
         {stale === 'conflict' && <button className="link small" disabled={busy} onClick={() => read('manual', ref, true)}>重新读取并重置</button>}
       </div>}
     </header>
@@ -151,19 +158,24 @@ function App() {
         <button type="button" role="switch" aria-checked={auto} onClick={toggleAuto} aria-label="自动读取">
           <i aria-hidden="true" />自动读取
         </button>
-        <span>{!auto ? '仅手动' : !ref ? (m === demo ? '在盘口页点扩展图标读取' : '复盘时暂停') :
+        <span>{!auto ? '仅手动' : sample ? '示例中暂停' : !ref ? (m === demo ? '在盘口页点扩展图标读取' : '复盘时暂停') :
           paused ? '已暂停' : next ? '约 10 分钟一次 · 下次 ' + stamp(next).slice(-8) : '约 10 分钟一次'}</span>
       </div>}
       <div className="meta">
-        <span><Database size={21}/>{m.id === 'demo' ? '演示数据' : (ref ? '读取 ' : '历史 ') + stamp(m.at)}</span>
-        <span>手续费 {m.fee / 100}%</span>
+        <span><Database size={21}/>{sample ? '四项示例' : m.id === 'demo' ? '演示数据' : (ref ? '读取 ' : '历史 ') + stamp(m.at)}</span>
+        <span>手续费 {heading.fee / 100}%</span>
       </div>
-      <h2 className="title">{m.title}</h2>
-      <div className="subtitle">深度 {fmt(m.depth)} · tokens</div>
+      <h2 className="title">{heading.title}</h2>
+      <div className="subtitle row">深度 {fmt(heading.depth)} · tokens
+        {page === 3 && m !== demo && <button className="link small"
+          onClick={() => setSampleRevision(sample ? null : view.revision)}>{sample ? '返回本盘' : '四项示例'}</button>}
+      </div>
       {page === 0 && <Overview m={m} model={model} hedge={() => go(2)} />}
       <div hidden={page !== 1}><Calculator m={snapshot} model={model} /></div>
       <div hidden={page !== 2}><Hedge m={m} model={model} costs={costs} update={setCosts} /></div>
-      {page === 3 && <Records m={snapshot} model={model} archive={archive} imported={imported}
+      <Ranking active={page === 3 && !sample} m={snapshot} model={model} onCosts={() => go(2)} />
+      <Ranking active={sample} m={example} model={exampleModel} example onCosts={() => go(2)} />
+      {page === 4 && <Records m={snapshot} model={model} archive={archive} imported={imported}
         open={x => { try { open(x) } catch(e) { setError(errorText(e)) } }} save={save} onImport={onImport} demo={() => open(demo)} />}
     </main>
     <footer><ShieldCheck size={19}/> 仅本地计算</footer>

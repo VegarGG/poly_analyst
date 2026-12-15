@@ -2,6 +2,17 @@ import { displayBp, displayed } from './fit.ts'
 import { move, normalize, quote } from './lmsr.ts'
 import type { Market, Trade } from './market.ts'
 
+export function makeRankingDemo(): Market {
+  return {
+    id: 'demo', version: 1, currency: 'tokens', at: Date.UTC(2026, 0, 2, 8),
+    title: '截止时哪个选项的隐含概率最高？', status: '进行中', closes: '01/08 00:00',
+    rules: '四项合成示例。截止时 LMSR 隐含概率唯一最高的选项获胜。', depth: 10000, fee: 200,
+    options: [4000, 3000, 2000, 1000].map((bp, i) => ({
+      label: String.fromCharCode(65 + i), shares: 0, cost: 0, shown: bp / 10000, bp
+    })), trades: []
+  }
+}
+
 export function makeDemo(): Market {
   const terms = { fee: 200, depth: 2_000_000 }
   const labels = ['低于 20°C', '20–25°C', '高于 25°C']

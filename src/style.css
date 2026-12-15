@@ -41,10 +41,10 @@ h1 svg {color:var(--accent);flex-shrink:0}
 }
 .primary {background:var(--accent);color:#fff}
 .primary:hover {background:#04564f;color:white}
-nav {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));position:relative;border-bottom:1px solid #d4d6d3}
+nav {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));position:relative;border-bottom:1px solid #d4d6d3}
 nav button {padding:11px 0 14px;font-size:17px;font-weight:500;color:#525356}
 nav button[aria-current] {color:var(--accent);font-weight:700}
-.underline {position:absolute;inset:auto auto 0 0;width:25%;padding-right:5px;transition:transform .18s ease}
+.underline {position:absolute;inset:auto auto 0 0;width:20%;padding-right:5px;transition:transform .18s ease}
 .underline::before {content:"";display:block;height:4px;background:var(--accent);border-radius:5px}
 .meta,.subtitle, .section-title>span, .hint,footer {color:var(--muted)}
 .meta {margin:21px 0 22px;font-size:14px;flex-wrap:wrap;gap:5px}
@@ -158,3 +158,55 @@ summary {cursor:pointer;font-weight:600;padding:13px 0}
   .chart {margin-bottom:12px}
 }
 @media(prefers-reduced-motion:reduce) { * {transition:none!important} }
+
+/* Ranking settlement, scoped to the opt-in panel. */
+.rank .section-title {margin:18px 0 8px;gap:8px}
+.rank .section-title > span {font-size:13px;text-align:right}
+.rank-assumption {font-size:13px;margin:10px 0;color:var(--accent)}
+.rank-line {display:grid;width:100%;grid-template-columns:1fr .85fr 1fr 1fr;gap:5px;
+  text-align:right;align-items:center;padding:6px 5px}
+.rank-line > :first-child {text-align:left}
+.rank-line .label {gap:6px}
+.rank-line .label>span:last-child {display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.rank-line .dot {width:9px;height:9px}
+.rank-note {grid-column:3 / -1;color:var(--muted);font-size:13px}
+.rank-grid button {font-size:14px;min-height:36px;border-top:1px solid var(--line)}
+.rank-grid button:last-child {border-bottom:1px solid var(--line)}
+.rank-grid button[aria-pressed=true] {background:var(--mint);color:var(--accent);font-weight:650;box-shadow:inset 3px 0 var(--accent)}
+.rank-grid button:hover {background:#dfefe6}
+.rank-line .num {font-size:clamp(12px,3.6vw,14px)}
+.rank-order {display:grid;grid-template-columns:1.25fr 1fr;gap:12px;align-items:center}
+.rank-order .field, .rank-response .field {margin:0}
+.rank-order .field span {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+.rank-order input,.rank-response input {text-align:right}
+.rank-order .switch {margin:0}
+.rank-outcome {background:var(--mint);padding:10px 13px;margin-top:12px;border-radius:9px;font-size:14px}
+.rank-outcome.caution {background:#f9ece4}
+.rank-outcome .row>span {flex-shrink:0}
+.rank-outcome strong {text-align:right}
+.rank-outcome .num {font-size:23px;color:var(--accent)}
+.rank-outcome.caution .num {color:var(--loss)}
+.rank-outcome small {margin-top:3px}
+.rank-response .pair {grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);align-items:end}
+.rank-response select {text-overflow:ellipsis}
+.rank-reply {margin-top:6px}
+.rank-reply .stat {padding:7px 0}
+.rank-reply .stat .num {overflow-wrap:anywhere}
+.rank-comparison {display:grid;grid-template-columns:1fr 1fr 1.1fr 1fr;gap:6px;font-size:13px;align-items:center;padding:6px 0}
+.rank-comparison>:last-child {text-align:right}
+.rank-comparison .unavailable {grid-column:2 / -1;color:var(--muted)}
+.rank-curve {border-bottom:1px solid var(--line)}
+.rank-curve .switch {margin:0;font-size:13px;min-width:145px}
+.rank-curve .switch button {padding:5px}
+.rank-readout {display:flex;align-items:baseline;justify-content:space-between;gap:6px;font-size:13px}
+.rank-readout b {font:650 15px Menlo,Consolas,monospace}
+.rank-curve .chart {margin:6px 0 0}
+.rank-peak {padding:4px 0 9px}
+.rank-risk summary span {float:right;font-weight:500;color:var(--muted);font-size:13px}
+@media(max-width:370px) {
+  .rank-line {grid-template-columns:1fr .83fr 1.08fr 1.08fr;gap:4px}
+  .rank-order {gap:8px}
+  .rank-line .label {gap:4px;font-size:13px}
+  .rank-peak {gap:5px}
+  .rank-peak small {font-size:12px}
+}
