@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { ChevronRight } from 'lucide-react'
 import { comparePlan, flowBounds } from './lmsr.ts'
+import { exitTarget } from './hedging.ts'
 import { times } from './paper.ts'
 import { attempt, color, Dot, fmt, pct } from './ui.tsx'
 import type { Data } from './ui.tsx'
@@ -10,9 +11,7 @@ function Chart({ m, model }: Data) {
   const [focus, setFocus] = useState<number | null>(null)
   const series = model.series.slice(-m.trades.length)
   const clock = attempt(() => times(m)).value
-  if (model.kind === 'rounded' || !clock || !series.length) {
-    return <p className="hint">仅按页面显示概率估算。无成交或超过三项时不反推曲线。</p>
-  }
+  if (model.kind === 'rounded' || !clock || !series.length) return null
   const first = clock[0], last = clock.at(-1)!
   const span = last - first
   const x = (j: number) => 2 + 303 * (span ? (clock[j] - first) / span : (j + 1) / clock.length)
@@ -64,10 +63,12 @@ function Chart({ m, model }: Data) {
 export function Overview({ m, model, hedge }: Data & { hedge: () => void }) {
   const [all, setAll] = useState(false)
   const held = m.options.map(o => o.shares)
-  const close = attempt(() => comparePlan(model.p, m, held, held.map(() => 0), 0, 0))
+  const target = exitTarget(model.p, m)
+  const partial = target.some(Boolean)
+  const close = attempt(() => comparePlan(model.p, m, held, target, 0, 0))
   const range = close.value && flowBounds(model.states, m, close.value)
   return <>
-    <Chart m={m} model={model} />
+    <Chart key={m.at} m={m} model={model} />
     <table className="positions">
       <thead><tr><th>选项</th><th>概率</th><th>持仓（份）</th></tr></thead>
       <tbody>{m.options.map((o, i) => <tr key={o.label}>
@@ -76,7 +77,7 @@ export function Overview({ m, model, hedge }: Data & { hedge: () => void }) {
       </tr>)}</tbody>
     </table>
     <button className="summary" onClick={hedge}>
-      <span><span className="summary-title">预计全部平仓</span>
+      <span><span className="summary-title">{partial ? '可平部分预计净收' : '预计全部平仓'}</span>
         <span className="sum-value"><b className="num">{close.value ? fmt(close.value.flow) : '—'}</b> tokens</span></span>
       <span className="link">对冲分析 <ChevronRight size={17} strokeWidth={3} /></span>
     </button>
@@ -99,6 +100,8 @@ export function Overview({ m, model, hedge }: Data & { hedge: () => void }) {
     )}</ul>
     {m.id !== 'demo' && <details><summary>盘规与估算依据</summary>
       <p>{m.rules}</p><p>页面截止时间 {m.closes}</p>
+      {model.kind === 'rounded' && <p>使用页面显示的概率粗估，无逐笔校准。</p>}
+      {model.kind === 'fitted' && <p>使用连续区间估算，未穷举整数状态。</p>}
       <p>图线按可见成交倒推，同分钟按列表顺序。全平逐笔计费、更新价格，未检验池中可售量和服务端限额。</p>
       {model.candidates > 0 && <p>成交与显示可匹配 {fmt(model.candidates)} 组整数份额差，使用最接近可行区域中心的一组。</p>}
     </details>}

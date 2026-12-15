@@ -8,6 +8,7 @@ export function normalize(p: number[]) {
 }
 
 export function move(p: number[], leg: number, size: number, depth: number) {
+  requireValue(p[leg] !== 0 && p[leg] !== 1, '显示概率精度不足，无法可靠报价')
   requireValue(Math.abs(size / depth) < 500 && p[leg] > 0 && p[leg] < 1, '概率或份数过于极端，无法可靠估算')
   return normalize(p.map((v, i) => i === leg ? v * Math.exp(size / depth) : v))
 }
@@ -33,6 +34,7 @@ export function feasible(q: Quote) {
 
 export function byBudget(p: number[], leg: number, budget: number, terms: Terms) {
   requireValue(Number.isSafeInteger(budget) && budget >= 100 && budget <= LIMIT, '买入预算至少为 100 tokens')
+  requireValue(p[leg] > 0 && p[leg] < 1, '显示概率精度不足，无法可靠报价')
   const raw = affordable(budget, terms.fee)
   const guess = Math.floor(terms.depth * Math.log1p(Math.expm1(raw / terms.depth) / p[leg]))
   requireValue(guess > 0 && guess <= LIMIT, '预算超出试算范围')
@@ -57,8 +59,24 @@ export interface Plan {
   floor: number
   interrupted: number | null
 }
+type PlanTerms = Terms & { options?: { label: string }[] }
+
+function stepQuote(p: number[], i: number, size: number, terms: PlanTerms) {
+  const label = terms.options?.[i]?.label ?? '选项 ' + (i + 1)
+  try {
+    const q = quote(p, i, size, terms)
+    requireValue(size >= 0 || q.cash > 0, '扣费后净收不足 1 token')
+    requireValue(size <= 0 || -q.cash >= 100, '实扣 ' + (-q.cash) + ' tokens，低于最低 100')
+    requireValue(size <= 0 || -q.cash < size, '实扣达到或超过兑付额')
+    return q
+  } catch (e) {
+    throw new Error(label + ' · ' + (size < 0 ? '卖出 ' : '买入 ') + Math.abs(size).toLocaleString('en-US') +
+      ' 份，' + (e instanceof Error ? e.message : '无法估算'))
+  }
+}
+
 // Simulate in the displayed order. No simultaneous fills, no short inventory.
-export function simulate(p: number[], terms: Terms, held: number[], target: number[], basis: number, order?: number[]): Plan {
+export function simulate(p: number[], terms: PlanTerms, held: number[], target: number[], basis: number, order?: number[]): Plan {
   const inventory = [...held]
   const steps: Quote[] = []
   let flow = 0, peak = 0, interrupted = null
@@ -67,8 +85,7 @@ export function simulate(p: number[], terms: Terms, held: number[], target: numb
     requireValue(Number.isSafeInteger(target[i]) && target[i] >= 0, '无法卖出超过持仓的份数')
     const size = target[i] - inventory[i]
     if (!size) continue
-    const q = quote(p, i, size, terms)
-    requireValue(feasible(q), '部分步骤实收不足、实扣小于 100 或成本达到兑付额')
+    const q = stepQuote(p, i, size, terms)
     inventory[i] = target[i]
     flow += q.cash
     peak = Math.max(peak, -flow)
@@ -81,25 +98,75 @@ export function simulate(p: number[], terms: Terms, held: number[], target: numb
   return { steps, flow, peak, outcomes, floor: Math.min(...outcomes), interrupted: steps.length > 1 ? interrupted : null }
 }
 
-export function comparePlan(p: number[], terms: Terms, held: number[], target: number[], basis: number, cap: number) {
+// Sales lift the prices of the other outcomes. Postpone a blocked sale until
+// the end of each pass and retry only while the inventory is shrinking.
+export function saleOrder(p: number[], terms: Terms, held: number[], target: number[]) {
+  const delta = target.map((v, i) => v - held[i])
+  let pending = held.map((_, i) => i).filter(i => delta[i] < 0).sort((a, b) => delta[a] - delta[b])
+  const filled: number[] = []
+  while (pending.length) {
+    const skipped: number[] = []
+    for (const i of pending) {
+      try {
+        const q = quote(p, i, delta[i], terms)
+        if (feasible(q)) {
+          filled.push(i)
+          p = q.after
+          continue
+        }
+      } catch { /* Keep the holding when its price cannot be estimated. */ }
+      skipped.push(i)
+    }
+    if (skipped.length === pending.length) break
+    pending = skipped
+  }
+  return { filled, pending }
+}
+
+export function comparePlan(p: number[], terms: PlanTerms, held: number[], target: number[], basis: number, cap: number) {
+  requireValue(held.length === target.length && held.length === p.length, '选项数量不一致')
+  requireValue(target.every(x => Number.isSafeInteger(x) && x >= 0 && x <= LIMIT), '目标份数超出范围')
+  requireValue(cap >= 0, '请填写垫款上限')
   const legs = held.map((_, i) => i).filter(i => target[i] !== held[i])
-  let best: Plan | undefined
-  let reason = '无法估算'
-  function test(order: number[]) {
-    try {
-      const plan = simulate(p, terms, held, target, basis, order)
-      if (plan.peak > cap) { reason = '所需垫款超过上限'; return }
-      if (!best || plan.floor > best.floor || (plan.floor === best.floor && plan.peak < best.peak)) best = plan
-    } catch (e) { if (e instanceof Error) reason = e.message }
+  if (legs.length > 8) {
+    const { filled, pending } = saleOrder(p, terms, held, target)
+    const buys = legs.filter(i => target[i] > held[i]).sort((a, b) => (target[a] - held[a]) - (target[b] - held[b]))
+    const order = [...filled, ...pending, ...buys]
+    const plan = simulate(p, terms, held, target, basis, order)
+    requireValue(plan.peak <= cap, '所需垫款超过上限')
+    return plan
   }
-  function visit(order: number[], rest: number[]) {
-    if (!rest.length) test(order)
-    else for (const i of rest) visit([...order, i], rest.filter(j => j !== i))
+  // LMSR probabilities depend on the subset already filled, not its order.
+  // Under the same cash cap, a smaller prefix cash flow cannot beat a larger one.
+  type Path = { flow: number; peak: number; p: number[]; order: number[] }
+  const last = (1 << legs.length) - 1
+  const paths: Path[] = [{ flow: 0, peak: 0, p, order: [] }]
+  let reason = '无法估算', reached = -1
+  for (let mask = 0; mask < last; mask++) {
+    const prev = paths[mask]
+    if (!prev) continue
+    for (const [j, i] of legs.entries()) {
+      const next = mask | (1 << j)
+      if (mask === next) continue
+      try {
+        const q = stepQuote(prev.p, i, target[i] - held[i], terms)
+        const flow = prev.flow + q.cash
+        const peak = Math.max(prev.peak, -flow)
+        requireValue(peak <= cap, '所需垫款超过上限')
+        const old = paths[next]
+        if (!old || flow > old.flow || (flow === old.flow && peak < old.peak)) {
+          paths[next] = { flow, peak, p: q.after, order: [...prev.order, i] }
+        }
+      } catch (e) {
+        if (prev.order.length > reached && e instanceof Error) {
+          reached = prev.order.length
+          reason = e.message
+        }
+      }
+    }
   }
-  if (legs.length <= 5) visit([], legs)
-  else test(legs.sort((a, b) => (target[a] - held[a]) - (target[b] - held[b])))
-  if (!best) throw new Error(reason)
-  return best as Plan
+  requireValue(paths[last], reason)
+  return simulate(p, terms, held, target, basis, paths[last].order)
 }
 
 // Keep one order across states. Optimizing a different path after seeing

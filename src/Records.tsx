@@ -14,7 +14,8 @@ function StudyView({ m, model, records }: Data & { records: Market[] }) {
   const [shares, setShares] = useState('10000')
   const [mode, setMode] = useState(0)
   const [fixed, setFixed] = useState(0)
-  const [report, setReport] = useState<ReturnType<typeof run> | null>(null)
+  const [lastRun, setReport] = useState<(ReturnType<typeof run> & { at: number }) | null>(null)
+  const report = lastRun?.at === m.at ? lastRun : null
   function run() {
     return attempt(() => {
       if (!Number(shares) || Number(shares) > 1e11) throw new Error('请填写有效份数')
@@ -45,7 +46,8 @@ function StudyView({ m, model, records }: Data & { records: Market[] }) {
       <Amount label="各买入项份数" value={shares} change={x => { setShares(x); setReport(null) }} />
       <Switch choices={['外部份数固定', '外部买入预算固定']} selected={fixed} onChange={i => { setFixed(i); setReport(null) }} />
     </div>
-    <button className="primary wide" onClick={() => setReport(run())}>运行本地回放</button>
+    <button className="primary wide" onClick={() => setReport({ ...run(), at: m.at })}>运行本地回放</button>
+    {lastRun && !report && <p className="hint">快照已更新，请重新运行回放。</p>}
     {report?.error && <p className="notice" role="alert">{report.error}</p>}
     {v && <div aria-live="polite">
       <Stat label="连续区段 / 候选 / 完成">{v.groups} / {v.seen} / {v.results.length}</Stat>
@@ -78,7 +80,9 @@ interface Props extends Data {
 export function Records(props: Props) {
   const { m, archive, open, save, onImport, imported } = props
   const input = useRef<HTMLInputElement>(null)
-  const [msg, setMsg] = useState('')
+  const [message, setMessage] = useState({ at: 0, text: '' })
+  const setMsg = (text: string) => setMessage({ at: m.at, text })
+  const msg = message.at === m.at ? message.text : ''
   const [deleting, setDeleting] = useState('')
   const merged = new Map([...imported, ...archive].map(x => [key(x), x]))
   const records = [...merged.values()].sort((a,b) => b.at - a.at)

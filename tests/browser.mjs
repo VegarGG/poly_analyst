@@ -5,8 +5,9 @@ import { chromium } from 'playwright'
 import { makeDemo } from '../src/demo.ts'
 import { parsePage } from '../src/market.ts'
 import { estimate } from '../src/fit.ts'
+import { checkRefresh } from './browser-refresh.mjs'
 
-const out = 'test-results'
+const out = process.env.POLY_QA_DIR || 'test-results'
 await mkdir(out, { recursive: true })
 const dir = path.resolve('dist')
 const localChrome = process.env.LOCAL_CHROME === '1'
@@ -171,9 +172,10 @@ try {
   }
   await click('读取盘口')
   await page.getByRole('alert').waitFor()
+  await checkRefresh(ctx, url, result.read, errors, out)
   assert.deepEqual(errors, [])
   assert.deepEqual(requests, [])
-  console.log('PASS', ctx.browser().version(), 'offline MV3, fixture, pricing, plans, records, privacy', { errors, requests })
+  console.log('PASS', ctx.browser().version(), url, 'offline MV3, fixture, pricing, plans, records, refresh, privacy', { errors, requests })
 } finally {
   await ctx.close()
 }

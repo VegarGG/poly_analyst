@@ -1,4 +1,4 @@
-// This file runs once, in the isolated world of the top frame, on explicit request.
+// One local DOM read in the isolated world of the active top frame.
 // Only the current market is read. Never return player names or page HTML.
 (() => {
   const path = /^\/markets\/([a-f\d]{8}-(?:[a-f\d]{4}-){3}[a-f\d]{12})\/?$/i.exec(location.pathname)
@@ -49,7 +49,7 @@
       clearTimeout(timer)
       delete globalThis.polyAnalystCancel
     }
-    const timer = setTimeout(cancel, 60000)
+    const timer = setTimeout(cancel, 660000)
     globalThis.polyAnalystCancel = cancel
     observer.observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['style', 'class'] })
   }

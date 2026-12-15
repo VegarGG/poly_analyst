@@ -70,7 +70,8 @@ export function estimate(m: Market): Estimate {
   const n = shown.length
   if (n > 3 || !trades.length) {
     const p = normalize(shown)
-    requireValue(p.every(v => v > 0 && v < 1), '显示概率过于极端，请等待更清晰的数据')
+    // A rounded zero is unpriceable for that leg, but does not erase inventory
+    // or prevent the other legs from being estimated.
     // With rounded inputs and many legs we do not infer a historical path.
     return { p, series: [p], kind: 'rounded', candidates: 0, states: [] }
   }

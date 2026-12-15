@@ -53,7 +53,14 @@ nav button[aria-current] {color:var(--accent);font-weight:700}
 .title {font-size:clamp(17px,5vw,21px);font-weight:700;line-height:1.4;letter-spacing:.01em;text-wrap:pretty}
 .subtitle {margin-top:4px;font-size:14px;letter-spacing:.2px}
 .section-title {margin:23px 0 8px;font-size:14px}
-.quality {font-size:13px;margin-top:8px;color:var(--accent)}
+.schedule {margin:11px 0 0;gap:4px;font-size:12px;color:var(--muted)}
+.schedule button {display:flex;align-items:center;gap:6px;flex-shrink:0;font-size:13px;padding:4px 0}
+.schedule i {width:27px;height:16px;background:#848883;border-radius:10px;padding:2px}
+.schedule i::before {display:block;content:"";border-radius:50%;background:white;width:12px;height:12px}
+.schedule [aria-checked=true] i {background:var(--accent)}
+.schedule [aria-checked=true] i::before {transform:translateX(11px)}
+.schedule + .meta {margin:9px 0 12px}
+header .notice {margin:6px 0;padding:6px 9px}
 .chart {width:100%;display:block;overflow:visible;margin: -3px 0 15px;cursor:crosshair}
 .chart text {font-size:11.5px;fill:var(--muted)}
 .chart .chart-pct {font:600 13px Menlo,Consolas,monospace;paint-order:stroke;stroke:var(--paper);stroke-width:4px}
@@ -103,7 +110,8 @@ section>.switch:first-child {margin-top:21px}
 input,select {width:100%;min-width:0;appearance:auto;background:#fff;border:1px solid #cfd5d1;padding:9px 10px;border-radius:7px;font-size:15px}
 input {font-family:Menlo,Consolas,monospace}
 .stat {font-size:14px;border-bottom:1px solid var(--line);padding:10px 0}
-.stat .num {text-align:right}
+.stat .num {text-align:right;flex-shrink:0;max-width:65%;overflow-wrap:normal}
+.stat > span:first-child {min-width:0}
 .stat.strong {color:var(--accent);font-weight:650}
 .pair {grid-template-columns:1fr 1fr}
 .inputs-grid {grid-template-columns:1.15fr minmax(0,1fr) minmax(0,1fr);font-size:14px;margin:9px 0}
@@ -127,6 +135,12 @@ summary {cursor:pointer;font-weight:600;padding:13px 0}
 .actions button,.secondary {font-size:14px;font-weight:550;padding:8px 3px;border:1px solid #c1d4cc;color:var(--accent);gap:5px}
 .actions button:hover,.secondary:hover {background:var(--mint)}
 .wide {margin:15px 0 8px;width:100%}
+.wide.search {margin:0}
+.result {margin:10px 0;background:var(--mint);border:0;border-radius:8px;padding:0 12px}
+.result summary {color:var(--accent)}
+.result small {margin-top:4px;font-weight:500}
+.result .detail {margin:0 -12px}
+.hint.unchanged {margin:0 0 9px}
 .archive {border-bottom:1px solid var(--line);padding:10px 0}
 .archive .open {text-align:left;flex:1;font-size:14px}
 .archive small {margin-top:4px}

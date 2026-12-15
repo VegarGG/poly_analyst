@@ -30,7 +30,7 @@ export function Calculator({ m, model }: Data) {
     </div></div>}
     {error && <p className="notice" role="status">{error}</p>}
     {q && value && <div aria-live="polite">
-      <div className="summary"><span><span className="summary-title">{mode === 2 ? '预计净收' : '预计实扣'}</span>
+      <div className="summary"><span><span className="summary-title"><span>{mode === 2 ? '预计净收' : '预计实扣'}</span> · 自动试算</span>
         <span className="sum-value"><b className="num">{fmt(Math.abs(q.cash))}</b> tokens</span></span>
         <strong>{fmt(Math.abs(q.size))} 份</strong>
       </div>
